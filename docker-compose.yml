@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    environment:
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      REDIS_URL: redis://redis:6379
+      TRUST_PROXY: "true"
+      YOUTUBE_PROVIDER: ${YOUTUBE_PROVIDER:-stub}
+    volumes: [data:/data]
+    depends_on: [redis]
+    restart: unless-stopped
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    restart: unless-stopped
+  nginx:
+    build: { context: ., dockerfile: deploy/nginx.Dockerfile }
+    ports: ["8080:8080"]
+    depends_on: [app]
+    restart: unless-stopped
+volumes:
+  data:
